@@ -693,6 +693,7 @@ third_party/nlohmann/       # vendored nlohmann/json 3.11.3 (MIT)
 tools/                      # golden generators for the C++ tests (Python, offline)
 CMakeLists.txt              # Python-free libkivi_core.so, kivi-run, C++ tests
 tests/{unit,integration,native}/
+CONTRIBUTING.md             # contribution norms (read before a pull request)
 ```
 
 ## Files
@@ -712,6 +713,7 @@ tests/{unit,integration,native}/
 | `tools/runtime_golden.py`, `tools/tokenizer_golden.py` | Python reference outputs (greedy tokens, chat replies, tokenizer corpus) the C++ tests compare against |
 | `setup.py` | Package config with auto-detected SYCL paths |
 | `pyproject.toml` | Modern Python packaging metadata |
+| `CONTRIBUTING.md` | Contribution norms: environment, tests, correctness rules, benchmark protocol, commits and PRs |
 | `docs/commands.md` | Command reference — run, test, benchmark, rebuild, gotchas |
 | `docs/architecture_and_state.md` | Cache state machine, storage invariants, module design |
 | `docs/status_and_roadmap.md` | What works, what's measured, what's still missing, known issues |
@@ -723,6 +725,9 @@ tests/{unit,integration,native}/
 | `tests/integration/test_attention_fix.py` | End-to-end attention pipeline vs FP32 reference |
 
 ## Testing
+
+What must pass before a pull request, and how to regenerate the golden references, is in
+[CONTRIBUTING.md](CONTRIBUTING.md#3-building-and-testing).
 
 ```bash
 bash scripts/dev_test.sh            # pytest: unit (CPU) + integration (XPU)
@@ -755,6 +760,25 @@ python examples/verify_hf_equivalence.py   # 5 real models: legacy vs native pat
   fused kernel ≈ reference (1e-4); op mode ≡ default fused path (bit-exact); compiled op mode
   ≈ eager (same greedy tokens).
 
+## Contributing
+
+Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** first; the
+short version:
+
+- **Outputs stay exact.** Every change keeps the equivalence chain intact (see
+  [Testing](#testing)); anything unsupported fails with a clear message instead of being
+  approximated. A bug fix comes with a test that would have caught it.
+- **Numbers are measured, not projected.** Benchmarks run each path in a fresh process,
+  interleaved, at least three times, on an idle machine, and report median and min
+  (`tools/bench_runtime.py`).
+- **Use the pinned toolchain and the scripts:** torch 2.13 XPU, icpx 2026.1 (not `setvars.sh`),
+  tests without the oneAPI environment, CMake only through `scripts/build_native.sh`.
+- **Before a pull request:** `dev_test.sh`, `build_native.sh` (incl. golden tests for both model
+  families when the runtime, exporter, tokenizer or engine changed) and `check_warnings.sh`
+  all pass.
+- **Commits:** one line, `area: summary` (e.g. `runtime: …`, `export: …`); branch from `main`
+  and open a pull request.
+
 ## References
 
 - [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://arxiv.org/abs/2402.02750) — Zirui Liu et al., ICML 2024
@@ -762,4 +786,6 @@ python examples/verify_hf_equivalence.py   # 5 real models: legacy vs native pat
 - [Intel Extension for PyTorch](https://github.com/intel/intel-extension-for-pytorch)
 
 ## License
-BSD 3-Clause License
+BSD 3-Clause License. Contributions are accepted under the same license (see
+[CONTRIBUTING.md](CONTRIBUTING.md#8-dependencies-and-licensing) for third-party code and
+bundled libraries).
